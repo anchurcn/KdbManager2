@@ -31,10 +31,13 @@ public partial class MainWindow : Window
         // Initialize services (this will be improved with DI container later)
         var storageService = new JsonConnectionStorageService();
         _connectionService = new KdbConnectionService();
+        var fileService = new FileService();
+        var dialogService = new DialogService();
 
         // Initialize ViewModels
         var connectionManagerViewModel = new ConnectionManagerViewModel(storageService, _connectionService);
-        _viewModel = new MainWindowViewModel(connectionManagerViewModel, _connectionService);
+        var documentManagerViewModel = new DocumentManagerViewModel(fileService, _connectionService, dialogService);
+        _viewModel = new MainWindowViewModel(connectionManagerViewModel, _connectionService, documentManagerViewModel);
 
         // Set DataContext
         DataContext = _viewModel;
@@ -44,9 +47,13 @@ public partial class MainWindow : Window
         // Subscribe to events
         _connectionService.ConnectionStatusChanged += OnConnectionStatusChanged;
         _viewModel.QueryResultReceived += OnQueryResultReceived;
+        _viewModel.DocumentManager.PropertyChanged += OnDocumentManagerPropertyChanged;
 
         // Initialize UI
         InitializeUI();
+
+        // Initialize recent files menu
+        UpdateRecentFilesMenu();
     }
 
     private void InitializeUI()
@@ -59,7 +66,8 @@ public partial class MainWindow : Window
         AddMessage("Application started", MessageType.Info);
 
         // Set focus to query editor
-        QueryEditor.Focus();
+        // TODO: Focus will be handled by document management
+        // QueryEditor.Focus();
     }
 
     #region Event Handlers
@@ -77,23 +85,7 @@ public partial class MainWindow : Window
         AddMessage("Messages cleared", MessageType.Info);
     }
 
-    private void QueryEditor_SelectionChanged(object sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox textBox && _viewModel != null)
-        {
-            _viewModel.CaretIndex = textBox.CaretIndex;
-            _viewModel.SelectedText = textBox.SelectedText;
-        }
-    }
 
-    private void QueryEditor_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        if (sender is TextBox textBox && _viewModel != null)
-        {
-            _viewModel.CaretIndex = textBox.CaretIndex;
-            _viewModel.SelectedText = textBox.SelectedText;
-        }
-    }
 
     private void OnConnectionStatusChanged(object? sender, ConnectionStatusChangedEventArgs e)
     {
@@ -116,6 +108,53 @@ public partial class MainWindow : Window
         {
             ShowQueryResult(result);
         });
+    }
+
+    private void OnDocumentManagerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentManagerViewModel.RecentFiles))
+        {
+            Dispatcher.Invoke(UpdateRecentFilesMenu);
+        }
+    }
+
+    private void UpdateRecentFilesMenu()
+    {
+        // Clear existing recent file menu items (except the "Clear Recent Files" item)
+        var itemsToRemove = RecentFilesMenuItem.Items.Cast<MenuItem>()
+            .Where(item => item.Header.ToString() != "Clear Recent Files")
+            .ToList();
+
+        foreach (var item in itemsToRemove)
+        {
+            RecentFilesMenuItem.Items.Remove(item);
+        }
+
+        // Add recent files
+        var recentFiles = _viewModel.DocumentManager.RecentFiles.ToList();
+        if (recentFiles.Any())
+        {
+            // Insert separator before "Clear Recent Files" if there are recent files
+            if (RecentFilesMenuItem.Items.Count > 0)
+            {
+                RecentFilesMenuItem.Items.Insert(0, new Separator());
+            }
+
+            // Add recent files in reverse order (most recent first)
+            for (int i = recentFiles.Count - 1; i >= 0; i--)
+            {
+                var filePath = recentFiles[i];
+                var fileName = System.IO.Path.GetFileName(filePath);
+                var menuItem = new MenuItem
+                {
+                    Header = $"_{i + 1} {fileName}",
+                    ToolTip = filePath,
+                    Command = _viewModel.DocumentManager.OpenRecentFileCommand,
+                    CommandParameter = filePath
+                };
+                RecentFilesMenuItem.Items.Insert(0, menuItem);
+            }
+        }
     }
 
     #endregion

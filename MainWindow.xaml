@@ -12,6 +12,14 @@
 
     <!-- Input Bindings for Keyboard Shortcuts -->
     <Window.InputBindings>
+        <!-- File Operations -->
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding DocumentManager.NewDocumentCommand}"/>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding DocumentManager.OpenDocumentCommand}"/>
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding DocumentManager.SaveDocumentCommand}"/>
+        <KeyBinding Key="S" Modifiers="Ctrl+Shift" Command="{Binding DocumentManager.SaveAsDocumentCommand}"/>
+        <KeyBinding Key="A" Modifiers="Ctrl+Shift" Command="{Binding DocumentManager.SaveAllDocumentsCommand}"/>
+
+        <!-- Query Execution -->
         <KeyBinding Key="F5" Command="{Binding ExecuteQueryCommand}"/>
         <KeyBinding Key="F5" Modifiers="Ctrl" Command="{Binding ExecuteCurrentLineCommand}"/>
     </Window.InputBindings>
@@ -36,13 +44,40 @@
         <!-- Menu Bar -->
         <Menu DockPanel.Dock="Top">
             <MenuItem Header="_File">
+                <MenuItem Header="_New Query" Command="{Binding DocumentManager.NewDocumentCommand}" InputGestureText="Ctrl+N"/>
+                <MenuItem Header="_Open..." Command="{Binding DocumentManager.OpenDocumentCommand}" InputGestureText="Ctrl+O"/>
+                <Separator/>
+                <MenuItem Header="_Save" Command="{Binding DocumentManager.SaveDocumentCommand}" InputGestureText="Ctrl+S"/>
+                <MenuItem Header="Save _As..." Command="{Binding DocumentManager.SaveAsDocumentCommand}" InputGestureText="Ctrl+Shift+S"/>
+                <MenuItem Header="Save A_ll" Command="{Binding DocumentManager.SaveAllDocumentsCommand}" InputGestureText="Ctrl+Shift+A"/>
+                <Separator/>
+                <MenuItem Header="Recent Files" x:Name="RecentFilesMenuItem">
+                    <MenuItem Header="Clear Recent Files" Command="{Binding DocumentManager.ClearRecentFilesCommand}"/>
+                </MenuItem>
+                <Separator/>
                 <MenuItem Header="_New Connection" Command="{Binding ConnectionManager.AddConnectionCommand}"/>
                 <MenuItem Header="_Open Connection File..."/>
                 <Separator/>
                 <MenuItem Header="_Exit" Click="ExitMenuItem_Click"/>
             </MenuItem>
             <MenuItem Header="_Edit">
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" IsEnabled="False"/>
+                <MenuItem Header="_Redo" InputGestureText="Ctrl+Y" IsEnabled="False"/>
+                <Separator/>
+                <MenuItem Header="Cu_t" InputGestureText="Ctrl+X" IsEnabled="False"/>
+                <MenuItem Header="_Copy" InputGestureText="Ctrl+C" IsEnabled="False"/>
+                <MenuItem Header="_Paste" InputGestureText="Ctrl+V" IsEnabled="False"/>
+                <Separator/>
+                <MenuItem Header="Select _All" InputGestureText="Ctrl+A" IsEnabled="False"/>
+                <Separator/>
                 <MenuItem Header="_Preferences"/>
+            </MenuItem>
+            <MenuItem Header="_Query">
+                <MenuItem Header="_Execute Query" Command="{Binding ExecuteQueryCommand}" InputGestureText="F5"/>
+                <MenuItem Header="Execute _Line" Command="{Binding ExecuteCurrentLineCommand}" InputGestureText="Ctrl+F5"/>
+                <MenuItem Header="_Abort Query" Command="{Binding AbortQueryCommand}"/>
+                <Separator/>
+                <MenuItem Header="_Clear Query" Command="{Binding ClearQueryCommand}"/>
             </MenuItem>
             <MenuItem Header="_View">
                 <MenuItem Header="_Connection Manager" IsCheckable="True" IsChecked="True"/>
@@ -103,7 +138,7 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
 
-            <!-- Top Section: Connection Manager, Database Objects, Query Editor -->
+            <!-- Top Section -->
             <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="300" MinWidth="200"/>
@@ -140,6 +175,7 @@
                 <!-- Query Editor Panel -->
                 <Border Grid.Column="4" BorderBrush="#CCCCCC" BorderThickness="1">
                     <DockPanel>
+                        <!-- Query Editor Toolbar -->
                         <DockPanel DockPanel.Dock="Top">
                             <TextBlock DockPanel.Dock="Left" Text="Query Editor" Style="{StaticResource PanelHeaderStyle}"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="5">
@@ -154,37 +190,47 @@
                                 <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
                                 <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
                                         Background="LightCoral" Foreground="White"/>
+                                <Button Content="New" Margin="2" Padding="5,2" Command="{Binding DocumentManager.NewDocumentCommand}"/>
+                                <Button Content="Open" Margin="2" Padding="5,2" Command="{Binding DocumentManager.OpenDocumentCommand}"/>
+                                <Button Content="Save" Margin="2" Padding="5,2" Command="{Binding DocumentManager.SaveDocumentCommand}"/>
                                 <Button Content="Clear" Margin="2" Padding="5,2" Command="{Binding ClearQueryCommand}"/>
                             </StackPanel>
                         </DockPanel>
 
-                        <!-- Query Editor TabControl -->
-                        <TabControl x:Name="QueryTabControl">
-                            <TabItem Header="Query 1">
-                                <TextBox x:Name="QueryEditor"
-                                        AcceptsReturn="True"
-                                        AcceptsTab="True"
-                                        FontFamily="Consolas"
-                                        FontSize="12"
-                                        VerticalScrollBarVisibility="Auto"
-                                        HorizontalScrollBarVisibility="Auto"
-                                        Text="{Binding CurrentQuery, UpdateSourceTrigger=PropertyChanged}"
-                                        SelectionChanged="QueryEditor_SelectionChanged"
-                                        TextChanged="QueryEditor_TextChanged"/>
-                            </TabItem>
+                        <!-- Document Tabs -->
+                        <TabControl x:Name="DocumentTabControl"
+                                   ItemsSource="{Binding DocumentManager.Documents}"
+                                   SelectedItem="{Binding DocumentManager.ActiveDocument}">
+                            <TabControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                        <Button Content="×" Margin="5,0,0,0" Padding="2"
+                                               Command="{Binding DataContext.DocumentManager.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                               CommandParameter="{Binding}"
+                                               Background="Transparent" BorderThickness="0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </TabControl.ItemTemplate>
+                            <TabControl.ContentTemplate>
+                                <DataTemplate>
+                                    <views:QueryDocumentView DataContext="{Binding}"/>
+                                </DataTemplate>
+                            </TabControl.ContentTemplate>
                         </TabControl>
                     </DockPanel>
                 </Border>
             </Grid>
 
+
             <!-- Horizontal Splitter -->
             <GridSplitter Grid.Row="1" Style="{StaticResource SplitterStyle}"
                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
-            <!-- Bottom Section: Results and Messages -->
+            <!-- Bottom Section: Query Results and Messages -->
             <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="5"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
@@ -219,7 +265,7 @@
                     </DockPanel>
                 </Border>
 
-                <!-- Splitter -->
+                <!-- Vertical Splitter -->
                 <GridSplitter Grid.Column="1" Style="{StaticResource SplitterStyle}"
                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
 
@@ -238,5 +284,8 @@
                 </Border>
             </Grid>
         </Grid>
+
+
+
     </DockPanel>
 </Window>

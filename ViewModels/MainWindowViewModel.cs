@@ -21,6 +21,9 @@ public partial class MainWindowViewModel : ObservableObject
     private DatabaseObjectsViewModel databaseObjects;
 
     [ObservableProperty]
+    private DocumentManagerViewModel documentManager;
+
+    [ObservableProperty]
     private string statusMessage = "Ready";
 
     [ObservableProperty]
@@ -29,14 +32,7 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string executionTime = "";
 
-    [ObservableProperty]
-    private string currentQuery = "// Enter your Q queries here\n// Example: select from trades where date=.z.d\n// Press F5 to execute query, Ctrl+F5 to execute current line\n\n";
 
-    [ObservableProperty]
-    private int caretIndex = 0;
-
-    [ObservableProperty]
-    private string selectedText = "";
 
     [ObservableProperty]
     private DatabaseObject? selectedDatabaseObject;
@@ -57,10 +53,11 @@ public partial class MainWindowViewModel : ObservableObject
 
     public event EventHandler<QueryResult>? QueryResultReceived;
 
-    public MainWindowViewModel(ConnectionManagerViewModel connectionManager, IConnectionService connectionService)
+    public MainWindowViewModel(ConnectionManagerViewModel connectionManager, IConnectionService connectionService, DocumentManagerViewModel documentManager)
     {
         ConnectionManager = connectionManager;
         DatabaseObjects = new DatabaseObjectsViewModel(connectionService);
+        DocumentManager = documentManager;
         _connectionService = connectionService;
 
         // Initialize commands
@@ -73,6 +70,9 @@ public partial class MainWindowViewModel : ObservableObject
 
         // Subscribe to connection service events
         _connectionService.ConnectionStatusChanged += OnConnectionStatusChanged;
+
+        // Subscribe to document manager events
+        DocumentManager.PropertyChanged += OnDocumentManagerPropertyChanged;
     }
 
     public ICommand ExecuteQueryCommand { get; }
@@ -88,24 +88,18 @@ public partial class MainWindowViewModel : ObservableObject
     {
         get
         {
-            return !string.IsNullOrWhiteSpace(SelectedText)
+            var activeDoc = DocumentManager.ActiveDocument;
+            if (activeDoc == null)
+                return "Execute (F5)";
+
+            return !string.IsNullOrWhiteSpace(activeDoc.SelectedText)
                 ? "Execute Selection (F5)"
                 : "Execute All (F5)";
         }
     }
 
 
-    partial void OnCurrentQueryChanged(string value)
-    {
-        ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(ExecuteButtonText));
-    }
 
-    partial void OnSelectedTextChanged(string value)
-    {
-        ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
-        OnPropertyChanged(nameof(ExecuteButtonText));
-    }
 
     partial void OnIsConnectedChanged(bool value)
     {
@@ -124,13 +118,21 @@ public partial class MainWindowViewModel : ObservableObject
 
     private bool CanExecuteQuery()
     {
-        return IsConnected && !IsExecutingQuery && (!string.IsNullOrWhiteSpace(CurrentQuery) || !string.IsNullOrWhiteSpace(SelectedText));
+        var activeDoc = DocumentManager.ActiveDocument;
+        return IsConnected && !IsExecutingQuery && activeDoc != null &&
+               (!string.IsNullOrWhiteSpace(activeDoc.Content) || !string.IsNullOrWhiteSpace(activeDoc.SelectedText));
     }
 
     private async Task ExecuteQueryAsync()
     {
-        // If there's selected text, execute that; otherwise execute the entire query
-        var queryToExecute = !string.IsNullOrWhiteSpace(SelectedText) ? SelectedText : CurrentQuery;
+        var activeDoc = DocumentManager.ActiveDocument;
+        if (activeDoc == null)
+        {
+            AddMessage("No active document to execute", "Warning");
+            return;
+        }
+
+        var queryToExecute = activeDoc.GetQueryToExecute();
         await ExecuteQueryAsync(queryToExecute);
     }
 
@@ -205,7 +207,14 @@ public partial class MainWindowViewModel : ObservableObject
 
     private async Task ExecuteCurrentLineAsync()
     {
-        var currentLine = GetCurrentLine();
+        var activeDoc = DocumentManager.ActiveDocument;
+        if (activeDoc == null)
+        {
+            AddMessage("No active document to execute", "Warning");
+            return;
+        }
+
+        var currentLine = activeDoc.GetCurrentLine();
         if (!string.IsNullOrWhiteSpace(currentLine))
         {
             await ExecuteQueryAsync(currentLine);
@@ -216,27 +225,15 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    private string GetCurrentLine()
-    {
-        if (string.IsNullOrEmpty(CurrentQuery))
-            return string.Empty;
 
-        var text = CurrentQuery;
-        var caretIndex = Math.Min(CaretIndex, text.Length);
-
-        // Find the start of the current line
-        var lineStart = text.LastIndexOf('\n', caretIndex - 1) + 1;
-
-        // Find the end of the current line
-        var lineEnd = text.IndexOf('\n', caretIndex);
-        if (lineEnd == -1) lineEnd = text.Length;
-
-        return text.Substring(lineStart, lineEnd - lineStart).Trim();
-    }
 
     private void ClearQuery()
     {
-        CurrentQuery = "";
+        var activeDoc = DocumentManager.ActiveDocument;
+        if (activeDoc != null)
+        {
+            activeDoc.Content = "";
+        }
     }
 
     private void ClearMessages()
@@ -308,6 +305,33 @@ public partial class MainWindowViewModel : ObservableObject
         AddMessage($"Connection status changed: {e.NewStatus}", "Info");
 
         // Database objects will be handled by DatabaseObjectsViewModel
+    }
+
+    private void OnDocumentManagerPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(DocumentManagerViewModel.ActiveDocument))
+        {
+            // Update command states
+            ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+            ((AsyncRelayCommand)ExecuteCurrentLineCommand).NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ExecuteButtonText));
+
+            // Subscribe to new active document property changes
+            if (sender is DocumentManagerViewModel docManager && docManager.ActiveDocument != null)
+            {
+                docManager.ActiveDocument.PropertyChanged += OnActiveDocumentPropertyChanged;
+            }
+        }
+    }
+
+    private void OnActiveDocumentPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(QueryDocumentViewModel.SelectedText) ||
+            e.PropertyName == nameof(QueryDocumentViewModel.Content))
+        {
+            ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(ExecuteButtonText));
+        }
     }
 
     private void AddMessage(string message, string type)
