@@ -11,8 +11,10 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using KdbManager2.ViewModels;
 using KdbManager2.Services;
+using KdbManager2.Views;
 using KdbSharp.Types;
 using KdbSharp.Extensions;
+
 
 namespace KdbManager2;
 
@@ -52,6 +54,9 @@ public partial class MainWindow : Window
         // Initialize UI
         InitializeUI();
 
+        // Initialize AvalonDock
+        InitializeAvalonDock();
+
         // Initialize recent files menu
         UpdateRecentFilesMenu();
     }
@@ -70,12 +75,20 @@ public partial class MainWindow : Window
         // QueryEditor.Focus();
     }
 
+    private void InitializeAvalonDock()
+    {
+        // AvalonDock is configured in XAML
+        // Additional configuration can be added here later
+    }
+
     #region Event Handlers
 
     private void ExitMenuItem_Click(object sender, RoutedEventArgs e)
     {
         Application.Current.Shutdown();
     }
+
+
 
 
 

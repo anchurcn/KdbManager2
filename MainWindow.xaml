@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:KdbManager2"
         xmlns:views="clr-namespace:KdbManager2.Views"
+        xmlns:dock="https://github.com/Dirkster99/AvalonDock"
         mc:Ignorable="d"
         Title="KDB Manager" Height="800" Width="1200"
         WindowStartupLocation="CenterScreen"
@@ -130,55 +131,54 @@
             </StatusBarItem>
         </StatusBar>
 
-        <!-- Main Content Area -->
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="2*"/>
-                <RowDefinition Height="5"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
+        <!-- AvalonDock Manager -->
+        <dock:DockingManager x:Name="DockManager"
+                            AllowMixedOrientation="True"
+                            BorderBrush="DarkGray"
+                            BorderThickness="1">
 
-            <!-- Top Section -->
-            <Grid Grid.Row="0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="300" MinWidth="200"/>
-                    <ColumnDefinition Width="5"/>
-                    <ColumnDefinition Width="300" MinWidth="200"/>
-                    <ColumnDefinition Width="5"/>
-                    <ColumnDefinition Width="*" MinWidth="400"/>
-                </Grid.ColumnDefinitions>
+            <!-- Layout Root -->
+            <dock:LayoutRoot>
+                <!-- Main Layout Panel -->
+                <dock:LayoutPanel Orientation="Horizontal">
 
-                <!-- Connection Manager Panel -->
-                <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Connection Manager" Style="{StaticResource PanelHeaderStyle}"/>
-                        <views:ConnectionManagerView x:Name="ConnectionManagerView"/>
-                    </DockPanel>
-                </Border>
+                    <!-- Left Side Panel -->
+                    <dock:LayoutAnchorablePane DockWidth="300" DockMinWidth="200">
 
-                <!-- Splitter -->
-                <GridSplitter Grid.Column="1" Style="{StaticResource SplitterStyle}"
-                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        <!-- Connection Manager -->
+                        <dock:LayoutAnchorable ContentId="connectionManager"
+                                              Title="Connection Manager"
+                                              CanHide="True"
+                                              CanClose="False"
+                                              CanFloat="True"
+                                              CanDockAsTabbedDocument="False">
+                            <views:ConnectionManagerView x:Name="ConnectionManagerView"/>
+                        </dock:LayoutAnchorable>
 
-                <!-- Database Objects Panel -->
-                <Border Grid.Column="2" BorderBrush="#CCCCCC" BorderThickness="1">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Database Objects" Style="{StaticResource PanelHeaderStyle}"/>
-                        <views:DatabaseObjectsView x:Name="DatabaseObjectsView" DataContext="{Binding DatabaseObjects}"/>
-                    </DockPanel>
-                </Border>
+                        <!-- Database Objects -->
+                        <dock:LayoutAnchorable ContentId="databaseObjects"
+                                              Title="Database Objects"
+                                              CanHide="True"
+                                              CanClose="False"
+                                              CanFloat="True"
+                                              CanDockAsTabbedDocument="False">
+                            <views:DatabaseObjectsView x:Name="DatabaseObjectsView" DataContext="{Binding DatabaseObjects}"/>
+                        </dock:LayoutAnchorable>
 
-                <!-- Splitter -->
-                <GridSplitter Grid.Column="3" Style="{StaticResource SplitterStyle}"
-                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                    </dock:LayoutAnchorablePane>
 
-                <!-- Query Editor Panel -->
-                <Border Grid.Column="4" BorderBrush="#CCCCCC" BorderThickness="1">
-                    <DockPanel>
-                        <!-- Query Editor Toolbar -->
-                        <DockPanel DockPanel.Dock="Top">
-                            <TextBlock DockPanel.Dock="Left" Text="Query Editor" Style="{StaticResource PanelHeaderStyle}"/>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="5">
+                    <!-- Central Document Area -->
+                    <dock:LayoutPanel Orientation="Vertical">
+
+                        <!-- Toolbar Area -->
+                        <dock:LayoutAnchorable ContentId="toolbar"
+                                              Title="Toolbar"
+                                              CanHide="False"
+                                              CanClose="False"
+                                              CanFloat="False"
+                                              CanDockAsTabbedDocument="False">
+                            <!-- Query Editor Toolbar -->
+                            <ToolBar>
                                 <!-- Execution Status Indicator -->
                                 <StackPanel Orientation="Horizontal" Margin="5,0"
                                            Visibility="{Binding IsExecutingQuery, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -190,100 +190,106 @@
                                 <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
                                 <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
                                         Background="LightCoral" Foreground="White"/>
+                                <Separator/>
                                 <Button Content="New" Margin="2" Padding="5,2" Command="{Binding DocumentManager.NewDocumentCommand}"/>
                                 <Button Content="Open" Margin="2" Padding="5,2" Command="{Binding DocumentManager.OpenDocumentCommand}"/>
                                 <Button Content="Save" Margin="2" Padding="5,2" Command="{Binding DocumentManager.SaveDocumentCommand}"/>
+                                <Separator/>
                                 <Button Content="Clear" Margin="2" Padding="5,2" Command="{Binding ClearQueryCommand}"/>
-                            </StackPanel>
-                        </DockPanel>
+                            </ToolBar>
+                        </dock:LayoutAnchorable>
 
-                        <!-- Document Tabs -->
-                        <TabControl x:Name="DocumentTabControl"
-                                   ItemsSource="{Binding DocumentManager.Documents}"
-                                   SelectedItem="{Binding DocumentManager.ActiveDocument}">
-                            <TabControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                                        <Button Content="×" Margin="5,0,0,0" Padding="2"
-                                               Command="{Binding DataContext.DocumentManager.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                               CommandParameter="{Binding}"
-                                               Background="Transparent" BorderThickness="0"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </TabControl.ItemTemplate>
-                            <TabControl.ContentTemplate>
-                                <DataTemplate>
-                                    <views:QueryDocumentView DataContext="{Binding}"/>
-                                </DataTemplate>
-                            </TabControl.ContentTemplate>
-                        </TabControl>
-                    </DockPanel>
-                </Border>
-            </Grid>
+                        <!-- Document Pane (Query Editors) -->
+                        <dock:LayoutDocumentPane x:Name="DocumentPane">
+                            <!-- Initial Document -->
+                            <dock:LayoutDocument Title="Query Editor" ContentId="queryEditor">
+                                <!-- Document Tabs -->
+                                <TabControl x:Name="DocumentTabControl"
+                                           ItemsSource="{Binding DocumentManager.Documents}"
+                                           SelectedItem="{Binding DocumentManager.ActiveDocument}">
+                                    <TabControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                                <Button Content="×" Margin="5,0,0,0" Padding="2"
+                                                       Command="{Binding DataContext.DocumentManager.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                       CommandParameter="{Binding}"
+                                                       Background="Transparent" BorderThickness="0"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </TabControl.ItemTemplate>
+                                    <TabControl.ContentTemplate>
+                                        <DataTemplate>
+                                            <views:QueryDocumentView DataContext="{Binding}"/>
+                                        </DataTemplate>
+                                    </TabControl.ContentTemplate>
+                                </TabControl>
+                            </dock:LayoutDocument>
+                        </dock:LayoutDocumentPane>
 
 
-            <!-- Horizontal Splitter -->
-            <GridSplitter Grid.Row="1" Style="{StaticResource SplitterStyle}"
-                         HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        <!-- Bottom Panel -->
+                        <dock:LayoutAnchorablePane DockHeight="250" DockMinHeight="100">
 
-            <!-- Bottom Section: Query Results and Messages -->
-            <Grid Grid.Row="2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="5"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+                            <!-- Query Results -->
+                            <dock:LayoutAnchorable ContentId="queryResults"
+                                                  Title="Query Results"
+                                                  CanHide="True"
+                                                  CanClose="False"
+                                                  CanFloat="True"
+                                                  CanDockAsTabbedDocument="False">
+                                <TabControl x:Name="ResultsTabControl">
+                                    <TabItem Header="Results">
+                                        <ScrollViewer>
+                                            <StackPanel>
+                                                <!-- DataGrid for table results -->
+                                                <DataGrid x:Name="ResultsDataGrid"
+                                                         AutoGenerateColumns="True"
+                                                         IsReadOnly="True"
+                                                         GridLinesVisibility="All"
+                                                         HeadersVisibility="All"
+                                                         Visibility="Collapsed"/>
 
-                <!-- Query Results Panel -->
-                <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1">
-                    <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Text="Query Results" Style="{StaticResource PanelHeaderStyle}"/>
-                        <TabControl x:Name="ResultsTabControl">
-                            <TabItem Header="Results">
-                                <ScrollViewer>
-                                    <StackPanel>
-                                        <!-- DataGrid for table results -->
-                                        <DataGrid x:Name="ResultsDataGrid"
-                                                 AutoGenerateColumns="True"
-                                                 IsReadOnly="True"
-                                                 GridLinesVisibility="All"
-                                                 HeadersVisibility="All"
-                                                 Visibility="Collapsed"/>
+                                                <!-- TextBox for other results -->
+                                                <TextBox x:Name="ResultsTextBox"
+                                                        FontFamily="Consolas"
+                                                        FontSize="11"
+                                                        IsReadOnly="True"
+                                                        Background="#F8F8F8"
+                                                        Text="No results to display"/>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </TabItem>
+                                </TabControl>
+                            </dock:LayoutAnchorable>
 
-                                        <!-- TextBox for other results -->
-                                        <TextBox x:Name="ResultsTextBox"
-                                                FontFamily="Consolas"
-                                                FontSize="11"
-                                                IsReadOnly="True"
-                                                Background="#F8F8F8"
-                                                Text="No results to display"/>
-                                    </StackPanel>
-                                </ScrollViewer>
-                            </TabItem>
-                        </TabControl>
-                    </DockPanel>
-                </Border>
+                            <!-- Messages -->
+                            <dock:LayoutAnchorable ContentId="messages"
+                                                  Title="Messages"
+                                                  CanHide="True"
+                                                  CanClose="False"
+                                                  CanFloat="True"
+                                                  CanDockAsTabbedDocument="False">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top">
+                                        <Button DockPanel.Dock="Right" Content="Clear" Margin="5" Padding="5,2" Click="ClearMessages_Click"/>
+                                    </DockPanel>
+                                    <ListBox x:Name="MessagesListBox"
+                                            FontFamily="Consolas"
+                                            FontSize="10"
+                                            ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                                </DockPanel>
+                            </dock:LayoutAnchorable>
 
-                <!-- Vertical Splitter -->
-                <GridSplitter Grid.Column="1" Style="{StaticResource SplitterStyle}"
-                             HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+                        </dock:LayoutAnchorablePane>
 
-                <!-- Messages Panel -->
-                <Border Grid.Column="2" BorderBrush="#CCCCCC" BorderThickness="1">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top">
-                            <TextBlock DockPanel.Dock="Left" Text="Messages" Style="{StaticResource PanelHeaderStyle}"/>
-                            <Button DockPanel.Dock="Right" Content="Clear" Margin="5" Padding="5,2" Click="ClearMessages_Click"/>
-                        </DockPanel>
-                        <ListBox x:Name="MessagesListBox"
-                                FontFamily="Consolas"
-                                FontSize="10"
-                                ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
-                    </DockPanel>
-                </Border>
-            </Grid>
-        </Grid>
+                    </dock:LayoutPanel>
+
+                </dock:LayoutPanel>
+
+            </dock:LayoutRoot>
+
+        </dock:DockingManager>
 
 
 
