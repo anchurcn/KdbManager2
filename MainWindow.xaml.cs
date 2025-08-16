@@ -82,6 +82,7 @@ public partial class MainWindow : Window
         if (sender is TextBox textBox && _viewModel != null)
         {
             _viewModel.CaretIndex = textBox.CaretIndex;
+            _viewModel.SelectedText = textBox.SelectedText;
         }
     }
 
@@ -90,6 +91,7 @@ public partial class MainWindow : Window
         if (sender is TextBox textBox && _viewModel != null)
         {
             _viewModel.CaretIndex = textBox.CaretIndex;
+            _viewModel.SelectedText = textBox.SelectedText;
         }
     }
 

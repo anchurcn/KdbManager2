@@ -143,8 +143,17 @@
                         <DockPanel DockPanel.Dock="Top">
                             <TextBlock DockPanel.Dock="Left" Text="Query Editor" Style="{StaticResource PanelHeaderStyle}"/>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="5">
+                                <!-- Execution Status Indicator -->
+                                <StackPanel Orientation="Horizontal" Margin="5,0"
+                                           Visibility="{Binding IsExecutingQuery, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <ProgressBar IsIndeterminate="True" Width="100" Height="16" Margin="0,0,5,0"/>
+                                    <TextBlock Text="Executing..." VerticalAlignment="Center" FontStyle="Italic"/>
+                                </StackPanel>
+
                                 <Button Content="Execute (F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteQueryCommand}"/>
                                 <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
+                                <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
+                                        Background="LightCoral" Foreground="White"/>
                                 <Button Content="Clear" Margin="2" Padding="5,2" Command="{Binding ClearQueryCommand}"/>
                             </StackPanel>
                         </DockPanel>

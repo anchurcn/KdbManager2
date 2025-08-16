@@ -36,6 +36,9 @@ public partial class MainWindowViewModel : ObservableObject
     private int caretIndex = 0;
 
     [ObservableProperty]
+    private string selectedText = "";
+
+    [ObservableProperty]
     private DatabaseObject? selectedDatabaseObject;
 
     [ObservableProperty]
@@ -47,6 +50,11 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private bool isConnected;
 
+    [ObservableProperty]
+    private bool isExecutingQuery;
+
+    private CancellationTokenSource? _currentQueryCancellation;
+
     public event EventHandler<QueryResult>? QueryResultReceived;
 
     public MainWindowViewModel(ConnectionManagerViewModel connectionManager, IConnectionService connectionService)
@@ -56,10 +64,11 @@ public partial class MainWindowViewModel : ObservableObject
         _connectionService = connectionService;
 
         // Initialize commands
-        ExecuteQueryCommand = new AsyncRelayCommand(ExecuteQueryAsync, () => IsConnected && !string.IsNullOrWhiteSpace(CurrentQuery));
-        ExecuteCurrentLineCommand = new AsyncRelayCommand(ExecuteCurrentLineAsync, () => IsConnected);
+        ExecuteQueryCommand = new AsyncRelayCommand(ExecuteQueryAsync, CanExecuteQuery);
+        ExecuteCurrentLineCommand = new AsyncRelayCommand(ExecuteCurrentLineAsync, CanExecuteQuery);
         ClearQueryCommand = new RelayCommand(ClearQuery);
         ClearMessagesCommand = new RelayCommand(ClearMessages);
+        AbortQueryCommand = new AsyncRelayCommand(AbortQueryAsync, () => IsExecutingQuery);
 
 
         // Subscribe to connection service events
@@ -70,9 +79,15 @@ public partial class MainWindowViewModel : ObservableObject
     public ICommand ExecuteCurrentLineCommand { get; }
     public ICommand ClearQueryCommand { get; }
     public ICommand ClearMessagesCommand { get; }
+    public ICommand AbortQueryCommand { get; }
 
 
     partial void OnCurrentQueryChanged(string value)
+    {
+        ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+    }
+
+    partial void OnSelectedTextChanged(string value)
     {
         ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
     }
@@ -82,13 +97,26 @@ public partial class MainWindowViewModel : ObservableObject
         ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
         ((AsyncRelayCommand)ExecuteCurrentLineCommand).NotifyCanExecuteChanged();
 
-        
         ConnectionStatus = value ? "Connected" : "Disconnected";
+    }
+
+    partial void OnIsExecutingQueryChanged(bool value)
+    {
+        ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+        ((AsyncRelayCommand)ExecuteCurrentLineCommand).NotifyCanExecuteChanged();
+        ((AsyncRelayCommand)AbortQueryCommand).NotifyCanExecuteChanged();
+    }
+
+    private bool CanExecuteQuery()
+    {
+        return IsConnected && !IsExecutingQuery && (!string.IsNullOrWhiteSpace(CurrentQuery) || !string.IsNullOrWhiteSpace(SelectedText));
     }
 
     private async Task ExecuteQueryAsync()
     {
-        await ExecuteQueryAsync(CurrentQuery);
+        // If there's selected text, execute that; otherwise execute the entire query
+        var queryToExecute = !string.IsNullOrWhiteSpace(SelectedText) ? SelectedText : CurrentQuery;
+        await ExecuteQueryAsync(queryToExecute);
     }
 
     private async Task ExecuteQueryAsync(string query)
@@ -99,14 +127,33 @@ public partial class MainWindowViewModel : ObservableObject
             return;
         }
 
+        // Prevent concurrent query execution
+        if (IsExecutingQuery)
+        {
+            AddMessage("Another query is already executing. Please wait or abort the current query.", "Warning");
+            return;
+        }
+
+        _currentQueryCancellation?.Cancel();
+        _currentQueryCancellation = new CancellationTokenSource();
+
         try
         {
+            IsExecutingQuery = true;
             StatusMessage = "Executing query...";
             AddMessage($"Executing: {query}", "Info");
 
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
             var result = await _connectionService.ExecuteQueryAsync(query);
             stopwatch.Stop();
+
+            // Check if query was cancelled
+            if (_currentQueryCancellation.Token.IsCancellationRequested)
+            {
+                AddMessage("Query execution was cancelled", "Warning");
+                StatusMessage = "Query cancelled";
+                return;
+            }
 
             ExecutionTime = $"Execution time: {stopwatch.ElapsedMilliseconds} ms";
             LastQueryResult = result;
@@ -123,10 +170,21 @@ public partial class MainWindowViewModel : ObservableObject
 
             StatusMessage = "Ready";
         }
+        catch (OperationCanceledException)
+        {
+            AddMessage("Query execution was cancelled", "Warning");
+            StatusMessage = "Query cancelled";
+        }
         catch (Exception ex)
         {
             AddMessage($"Execution error: {ex.Message}", "Error");
             StatusMessage = "Error";
+        }
+        finally
+        {
+            IsExecutingQuery = false;
+            _currentQueryCancellation?.Dispose();
+            _currentQueryCancellation = null;
         }
     }
 
@@ -170,6 +228,61 @@ public partial class MainWindowViewModel : ObservableObject
     {
         Messages.Clear();
         AddMessage("Messages cleared", "Info");
+    }
+
+    private async Task AbortQueryAsync()
+    {
+        if (!IsExecutingQuery)
+            return;
+
+        try
+        {
+            StatusMessage = "Aborting query...";
+            AddMessage("Aborting current query by reconnecting...", "Warning");
+
+            // Cancel the current query token
+            _currentQueryCancellation?.Cancel();
+
+            // Get the current connection info before disconnecting
+            var currentConnection = _connectionService.ActiveConnection;
+
+            if (currentConnection != null)
+            {
+                // Disconnect and reconnect to abort the query
+                await _connectionService.DisconnectAsync();
+
+                // Small delay to ensure disconnection is complete
+                await Task.Delay(100);
+
+                // Reconnect
+                var reconnected = await _connectionService.ConnectAsync(currentConnection);
+
+                if (reconnected)
+                {
+                    AddMessage("Query aborted and connection restored", "Success");
+                    StatusMessage = "Ready";
+                }
+                else
+                {
+                    AddMessage("Query aborted but failed to reconnect", "Error");
+                    StatusMessage = "Disconnected";
+                }
+            }
+            else
+            {
+                AddMessage("Query aborted", "Warning");
+                StatusMessage = "Ready";
+            }
+        }
+        catch (Exception ex)
+        {
+            AddMessage($"Error aborting query: {ex.Message}", "Error");
+            StatusMessage = "Error";
+        }
+        finally
+        {
+            IsExecutingQuery = false;
+        }
     }
 
 
