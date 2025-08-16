@@ -170,60 +170,56 @@
                     <!-- Central Document Area -->
                     <dock:LayoutPanel Orientation="Vertical">
 
-                        <!-- Toolbar Area -->
-                        <dock:LayoutAnchorable ContentId="toolbar"
-                                              Title="Toolbar"
-                                              CanHide="False"
-                                              CanClose="False"
-                                              CanFloat="False"
-                                              CanDockAsTabbedDocument="False">
-                            <!-- Query Editor Toolbar -->
-                            <ToolBar>
-                                <!-- Execution Status Indicator -->
-                                <StackPanel Orientation="Horizontal" Margin="5,0"
-                                           Visibility="{Binding IsExecutingQuery, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                    <ProgressBar IsIndeterminate="True" Width="100" Height="16" Margin="0,0,5,0"/>
-                                    <TextBlock Text="Executing..." VerticalAlignment="Center" FontStyle="Italic"/>
-                                </StackPanel>
 
-                                <Button Content="{Binding ExecuteButtonText}" Margin="2" Padding="5,2" Command="{Binding ExecuteQueryCommand}"/>
-                                <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
-                                <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
-                                        Background="LightCoral" Foreground="White"/>
-                                <Separator/>
-                                <Button Content="New" Margin="2" Padding="5,2" Command="{Binding DocumentManager.NewDocumentCommand}"/>
-                                <Button Content="Open" Margin="2" Padding="5,2" Command="{Binding DocumentManager.OpenDocumentCommand}"/>
-                                <Button Content="Save" Margin="2" Padding="5,2" Command="{Binding DocumentManager.SaveDocumentCommand}"/>
-                                <Separator/>
-                                <Button Content="Clear" Margin="2" Padding="5,2" Command="{Binding ClearQueryCommand}"/>
-                            </ToolBar>
-                        </dock:LayoutAnchorable>
 
                         <!-- Document Pane (Query Editors) -->
                         <dock:LayoutDocumentPane x:Name="DocumentPane">
                             <!-- Initial Document -->
                             <dock:LayoutDocument Title="Query Editor" ContentId="queryEditor">
-                                <!-- Document Tabs -->
-                                <TabControl x:Name="DocumentTabControl"
-                                           ItemsSource="{Binding DocumentManager.Documents}"
-                                           SelectedItem="{Binding DocumentManager.ActiveDocument}">
-                                    <TabControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
-                                                <Button Content="×" Margin="5,0,0,0" Padding="2"
-                                                       Command="{Binding DataContext.DocumentManager.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                       CommandParameter="{Binding}"
-                                                       Background="Transparent" BorderThickness="0"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </TabControl.ItemTemplate>
-                                    <TabControl.ContentTemplate>
-                                        <DataTemplate>
-                                            <views:QueryDocumentView DataContext="{Binding}"/>
-                                        </DataTemplate>
-                                    </TabControl.ContentTemplate>
-                                </TabControl>
+                                <DockPanel>
+                                    <!-- Query Editor Toolbar -->
+                                    <ToolBar DockPanel.Dock="Top">
+                                        <!-- Execution Status Indicator -->
+                                        <StackPanel Orientation="Horizontal" Margin="5,0"
+                                                   Visibility="{Binding IsExecutingQuery, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <ProgressBar IsIndeterminate="True" Width="100" Height="16" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Executing..." VerticalAlignment="Center" FontStyle="Italic"/>
+                                        </StackPanel>
+
+                                        <Button Content="{Binding ExecuteButtonText}" Margin="2" Padding="5,2" Command="{Binding ExecuteQueryCommand}"/>
+                                        <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
+                                        <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
+                                                Background="LightCoral" Foreground="White"/>
+                                        <Separator/>
+                                        <Button Content="New" Margin="2" Padding="5,2" Command="{Binding DocumentManager.NewDocumentCommand}"/>
+                                        <Button Content="Open" Margin="2" Padding="5,2" Command="{Binding DocumentManager.OpenDocumentCommand}"/>
+                                        <Button Content="Save" Margin="2" Padding="5,2" Command="{Binding DocumentManager.SaveDocumentCommand}"/>
+                                        <Separator/>
+                                        <Button Content="Clear" Margin="2" Padding="5,2" Command="{Binding ClearQueryCommand}"/>
+                                    </ToolBar>
+
+                                    <!-- Document Tabs -->
+                                    <TabControl x:Name="DocumentTabControl"
+                                               ItemsSource="{Binding DocumentManager.Documents}"
+                                               SelectedItem="{Binding DocumentManager.ActiveDocument}">
+                                        <TabControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"/>
+                                                    <Button Content="×" Margin="5,0,0,0" Padding="2"
+                                                           Command="{Binding DataContext.DocumentManager.CloseDocumentCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                           CommandParameter="{Binding}"
+                                                           Background="Transparent" BorderThickness="0"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </TabControl.ItemTemplate>
+                                        <TabControl.ContentTemplate>
+                                            <DataTemplate>
+                                                <views:QueryDocumentView DataContext="{Binding}"/>
+                                            </DataTemplate>
+                                        </TabControl.ContentTemplate>
+                                    </TabControl>
+                                </DockPanel>
                             </dock:LayoutDocument>
                         </dock:LayoutDocumentPane>
 
