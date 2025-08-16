@@ -150,7 +150,7 @@
                                     <TextBlock Text="Executing..." VerticalAlignment="Center" FontStyle="Italic"/>
                                 </StackPanel>
 
-                                <Button Content="Execute (F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteQueryCommand}"/>
+                                <Button Content="{Binding ExecuteButtonText}" Margin="2" Padding="5,2" Command="{Binding ExecuteQueryCommand}"/>
                                 <Button Content="Execute Line (Ctrl+F5)" Margin="2" Padding="5,2" Command="{Binding ExecuteCurrentLineCommand}"/>
                                 <Button Content="Abort Query" Margin="2" Padding="5,2" Command="{Binding AbortQueryCommand}"
                                         Background="LightCoral" Foreground="White"/>

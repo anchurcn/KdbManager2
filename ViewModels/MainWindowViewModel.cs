@@ -81,15 +81,30 @@ public partial class MainWindowViewModel : ObservableObject
     public ICommand ClearMessagesCommand { get; }
     public ICommand AbortQueryCommand { get; }
 
+    /// <summary>
+    /// 动态显示执行按钮的文本，根据是否有选中文本
+    /// </summary>
+    public string ExecuteButtonText
+    {
+        get
+        {
+            return !string.IsNullOrWhiteSpace(SelectedText)
+                ? "Execute Selection (F5)"
+                : "Execute All (F5)";
+        }
+    }
+
 
     partial void OnCurrentQueryChanged(string value)
     {
         ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ExecuteButtonText));
     }
 
     partial void OnSelectedTextChanged(string value)
     {
         ((AsyncRelayCommand)ExecuteQueryCommand).NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(ExecuteButtonText));
     }
 
     partial void OnIsConnectedChanged(bool value)
