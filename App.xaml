@@ -5,7 +5,16 @@
              xmlns:converters="clr-namespace:KdbManager2.Converters"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- Converters -->
-        <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- AvalonDock Default Theme -->
+                <ResourceDictionary Source="pack://application:,,,/Dirkster.AvalonDock;component/Themes/generic.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converters -->
+            <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+
+
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

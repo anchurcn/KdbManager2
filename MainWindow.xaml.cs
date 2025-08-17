@@ -14,6 +14,7 @@ using KdbManager2.Services;
 using KdbManager2.Views;
 using KdbSharp.Types;
 using KdbSharp.Extensions;
+using System.Linq;
 
 
 namespace KdbManager2;
@@ -77,8 +78,14 @@ public partial class MainWindow : Window
 
     private void InitializeAvalonDock()
     {
-        // AvalonDock is configured in XAML
-        // Additional configuration can be added here later
+        // Configure AvalonDock to always show headers for single panels
+        DockManager.AllowMixedOrientation = true;
+
+        // The key properties are already set in XAML:
+        // - CanMove="True"
+        // - CanFloat="True"
+        // - CanAutoHide="True"
+        // These ensure panels remain draggable even when alone
     }
 
     #region Event Handlers

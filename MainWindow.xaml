@@ -151,7 +151,9 @@
                                               CanHide="True"
                                               CanClose="False"
                                               CanFloat="True"
-                                              CanDockAsTabbedDocument="False">
+                                              CanDockAsTabbedDocument="False"
+                                              CanMove="True"
+                                              CanAutoHide="True">
                             <views:ConnectionManagerView x:Name="ConnectionManagerView"/>
                         </dock:LayoutAnchorable>
 
@@ -161,8 +163,20 @@
                                               CanHide="True"
                                               CanClose="False"
                                               CanFloat="True"
-                                              CanDockAsTabbedDocument="False">
+                                              CanDockAsTabbedDocument="False"
+                                              CanMove="True"
+                                              CanAutoHide="True">
                             <views:DatabaseObjectsView x:Name="DatabaseObjectsView" DataContext="{Binding DatabaseObjects}"/>
+                        </dock:LayoutAnchorable>
+
+                        <!-- Hidden placeholder to maintain tab structure -->
+                        <dock:LayoutAnchorable ContentId="leftPlaceholder"
+                                              Title="Placeholder"
+                                              CanHide="True"
+                                              CanClose="True"
+                                              CanFloat="False"
+                                              IsVisible="False">
+                            <TextBlock Text="Placeholder" Visibility="Collapsed"/>
                         </dock:LayoutAnchorable>
 
                     </dock:LayoutAnchorablePane>
@@ -233,7 +247,9 @@
                                                   CanHide="True"
                                                   CanClose="False"
                                                   CanFloat="True"
-                                                  CanDockAsTabbedDocument="False">
+                                                  CanDockAsTabbedDocument="False"
+                                                  CanMove="True"
+                                                  CanAutoHide="True">
                                 <TabControl x:Name="ResultsTabControl">
                                     <TabItem Header="Results">
                                         <ScrollViewer>
@@ -265,7 +281,9 @@
                                                   CanHide="True"
                                                   CanClose="False"
                                                   CanFloat="True"
-                                                  CanDockAsTabbedDocument="False">
+                                                  CanDockAsTabbedDocument="False"
+                                                  CanMove="True"
+                                                  CanAutoHide="True">
                                 <DockPanel>
                                     <DockPanel DockPanel.Dock="Top">
                                         <Button DockPanel.Dock="Right" Content="Clear" Margin="5" Padding="5,2" Click="ClearMessages_Click"/>
@@ -275,6 +293,16 @@
                                             FontSize="10"
                                             ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
                                 </DockPanel>
+                            </dock:LayoutAnchorable>
+
+                            <!-- Hidden placeholder to maintain tab structure -->
+                            <dock:LayoutAnchorable ContentId="bottomPlaceholder"
+                                                  Title="Placeholder"
+                                                  CanHide="True"
+                                                  CanClose="True"
+                                                  CanFloat="False"
+                                                  IsVisible="False">
+                                <TextBlock Text="Placeholder" Visibility="Collapsed"/>
                             </dock:LayoutAnchorable>
 
                         </dock:LayoutAnchorablePane>
