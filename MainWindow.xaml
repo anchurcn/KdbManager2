@@ -252,24 +252,47 @@
                                                   CanAutoHide="True">
                                 <TabControl x:Name="ResultsTabControl">
                                     <TabItem Header="Results">
-                                        <ScrollViewer>
-                                            <StackPanel>
-                                                <!-- DataGrid for table results -->
-                                                <DataGrid x:Name="ResultsDataGrid"
-                                                         AutoGenerateColumns="True"
-                                                         IsReadOnly="True"
-                                                         GridLinesVisibility="All"
-                                                         HeadersVisibility="All"
-                                                         Visibility="Collapsed"/>
+                                        <Grid>
+                                            <!-- DataGrid for table results -->
+                                            <DataGrid x:Name="ResultsDataGrid"
+                                                     AutoGenerateColumns="True"
+                                                     IsReadOnly="True"
+                                                     GridLinesVisibility="All"
+                                                     HeadersVisibility="All"
+                                                     Visibility="Collapsed"
+                                                     Background="White"/>
 
-                                                <!-- TextBox for other results -->
+                                            <!-- TextBox for text/JSON results -->
+                                            <ScrollViewer x:Name="ResultsScrollViewer"
+                                                         Visibility="Visible"
+                                                         HorizontalScrollBarVisibility="Auto"
+                                                         VerticalScrollBarVisibility="Auto">
                                                 <TextBox x:Name="ResultsTextBox"
                                                         FontFamily="Consolas"
                                                         FontSize="11"
                                                         IsReadOnly="True"
                                                         Background="#F8F8F8"
+                                                        BorderThickness="0"
+                                                        TextWrapping="NoWrap"
+                                                        AcceptsReturn="True"
+                                                        VerticalScrollBarVisibility="Disabled"
+                                                        HorizontalScrollBarVisibility="Disabled"
                                                         Text="No results to display"/>
-                                            </StackPanel>
+                                            </ScrollViewer>
+                                        </Grid>
+                                    </TabItem>
+
+                                    <!-- Additional tab for raw result (for debugging) -->
+                                    <TabItem Header="Raw" x:Name="RawResultTab" Visibility="Collapsed">
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                            <TextBox x:Name="RawResultTextBox"
+                                                    FontFamily="Consolas"
+                                                    FontSize="10"
+                                                    IsReadOnly="True"
+                                                    Background="#F0F0F0"
+                                                    BorderThickness="0"
+                                                    TextWrapping="NoWrap"
+                                                    AcceptsReturn="True"/>
                                         </ScrollViewer>
                                     </TabItem>
                                 </TabControl>

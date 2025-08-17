@@ -26,6 +26,7 @@ public partial class MainWindow : Window
 {
     private readonly MainWindowViewModel _viewModel;
     private readonly IConnectionService _connectionService;
+    private readonly IResultFormatterService _resultFormatterService;
 
     public MainWindow()
     {
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
         _connectionService = new KdbConnectionService();
         var fileService = new FileService();
         var dialogService = new DialogService();
+        _resultFormatterService = new ResultFormatterService();
 
         // Initialize ViewModels
         var connectionManagerViewModel = new ConnectionManagerViewModel(storageService, _connectionService);
@@ -187,36 +189,44 @@ public partial class MainWindow : Window
     {
         try
         {
-            DataTable? dataTable = null;
+            // Use the result formatter service to format the result
+            var formattedResult = _resultFormatterService.FormatResult(result.Result);
 
-            // Handle different KdbSharp result types
-            if (result.Result is KTable kTable)
+            // Add summary message
+            AddMessage($"Query result: {formattedResult.Summary}", MessageType.Info);
+
+            // Display based on result type
+            switch (formattedResult.Type)
             {
-                dataTable = kTable.ToDataTable();
-                AddMessage($"Query returned KTable with {kTable.RowCount} rows and {kTable.ColumnCount} columns", MessageType.Info);
-            }
-            else if (result.Result is KKeyedTable kKeyedTable)
-            {
-                dataTable = kKeyedTable.ToDataTable();
-                AddMessage($"Query returned KKeyedTable with {kKeyedTable.RowCount} rows and {kKeyedTable.ColumnCount} columns", MessageType.Info);
-            }
-            else if (result.Result is DataTable existingDataTable)
-            {
-                dataTable = existingDataTable;
-                AddMessage($"Query returned DataTable with {existingDataTable.Rows.Count} rows and {existingDataTable.Columns.Count} columns", MessageType.Info);
+                case ResultType.Table:
+                    if (formattedResult.TableData is DataTable dataTable)
+                    {
+                        ShowTableResult(dataTable);
+                    }
+                    break;
+
+                case ResultType.JsonArray:
+                    // Show JSON array with special formatting
+                    ShowJsonResult(formattedResult.TextContent ?? "null");
+                    break;
+
+                case ResultType.Text:
+                case ResultType.Empty:
+                case ResultType.Error:
+                default:
+                    ShowTextResult(formattedResult.TextContent ?? "null");
+                    break;
             }
 
-            if (dataTable != null)
+            // Show raw result in debug tab if available
+            if (formattedResult.RawResult != null)
             {
-                // Show DataGrid for table results
-                ResultsDataGrid.ItemsSource = dataTable.DefaultView;
-                ResultsDataGrid.Visibility = Visibility.Visible;
-                ResultsTextBox.Visibility = Visibility.Collapsed;
+                RawResultTextBox.Text = formattedResult.RawResult.ToString() ?? "null";
+                RawResultTab.Visibility = Visibility.Visible;
             }
             else
             {
-                // Show text for other results
-                ShowTextResult(result.Result?.ToString() ?? "null");
+                RawResultTab.Visibility = Visibility.Collapsed;
             }
         }
         catch (Exception ex)
@@ -226,11 +236,27 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ShowTableResult(DataTable dataTable)
+    {
+        ResultsDataGrid.ItemsSource = dataTable.DefaultView;
+        ResultsDataGrid.Visibility = Visibility.Visible;
+        ResultsScrollViewer.Visibility = Visibility.Collapsed;
+    }
+
     private void ShowTextResult(string text)
     {
         ResultsTextBox.Text = text;
-        ResultsTextBox.Visibility = Visibility.Visible;
+        ResultsTextBox.Background = new SolidColorBrush(Color.FromRgb(248, 248, 248)); // Light gray
         ResultsDataGrid.Visibility = Visibility.Collapsed;
+        ResultsScrollViewer.Visibility = Visibility.Visible;
+    }
+
+    private void ShowJsonResult(string jsonText)
+    {
+        ResultsTextBox.Text = jsonText;
+        ResultsTextBox.Background = new SolidColorBrush(Color.FromRgb(240, 255, 240)); // Light green for JSON
+        ResultsDataGrid.Visibility = Visibility.Collapsed;
+        ResultsScrollViewer.Visibility = Visibility.Visible;
     }
 
 
