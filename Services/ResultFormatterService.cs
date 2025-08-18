@@ -48,6 +48,11 @@ public class ResultFormatterService : IResultFormatterService
                 return FormatKKeyedTable(kKeyedTable);
             }
 
+            if (result is KSimpleDictionary simpleDictionary)
+            {
+                return FormatSimpleDictionary(simpleDictionary);
+            }
+
             // 检查是否为DataTable
             if (result is DataTable dataTable)
             {
@@ -96,7 +101,7 @@ public class ResultFormatterService : IResultFormatterService
     {
         try
         {
-            var dataTable = kTable.ToDataTable();
+            var dataTable = kTable.ToDataTable(options: new DataTableConversionOptions() { ForDisplay = true});
             return new FormattedResult
             {
                 Type = ResultType.Table,
@@ -121,7 +126,7 @@ public class ResultFormatterService : IResultFormatterService
     {
         try
         {
-            var dataTable = kKeyedTable.ToDataTable();
+            var dataTable = kKeyedTable.ToDataTable(options: new DataTableConversionOptions() { ForDisplay = true });
             return new FormattedResult
             {
                 Type = ResultType.Table,
@@ -138,6 +143,31 @@ public class ResultFormatterService : IResultFormatterService
                 TextContent = $"Error converting KKeyedTable to DataTable: {ex.Message}",
                 Summary = "KKeyedTable conversion error",
                 RawResult = kKeyedTable
+            };
+        }
+    }
+
+    private FormattedResult FormatSimpleDictionary(KSimpleDictionary simpleDictionary)
+    {
+        try
+        {
+            var dataTable = SimpleDictionaryToDataTable(simpleDictionary);
+            return new FormattedResult
+            {
+                Type = ResultType.Table,
+                TableData = dataTable,
+                Summary = $"SimpleDictionary: {simpleDictionary.Count()} items",
+                RawResult = simpleDictionary
+            };
+        }
+        catch (Exception ex)
+        {
+            return new FormattedResult
+            {
+                Type = ResultType.Error,
+                TextContent = $"Error converting SimpleDictionary to DataTable: {ex.Message}",
+                Summary = "SimpleDictionary conversion error",
+                RawResult = simpleDictionary
             };
         }
     }
@@ -229,7 +259,17 @@ public class ResultFormatterService : IResultFormatterService
     {
         var type = result.GetType();
         var namespaceName = type.Namespace;
-        
+
         return namespaceName != null && namespaceName.StartsWith("KdbSharp");
+    }
+
+    /// <summary>
+    /// 将 SimpleDictionary 转换为 DataTable
+    /// </summary>
+    /// <param name="simpleDictionary">要转换的 SimpleDictionary</param>
+    /// <returns>转换后的 DataTable</returns>
+    private static DataTable SimpleDictionaryToDataTable(KSimpleDictionary simpleDictionary)
+    {
+        return simpleDictionary.ToDataTable();
     }
 }
